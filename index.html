@@ -1517,7 +1517,7 @@ const UI = {
     document.title = 'PDF Düzenleyici';
     $('#app').innerHTML = `
     <header class="top"><button class="btn ic ghost mob" id="bSide" title="Sayfalar" aria-label="Sayfalar">${ic('pages')}</button>
-      <div class="logo">${ic('logo', 24)}<span>PDF Düzenleyici<small class="surum-et" style="font:500 11px/1.2 system-ui,sans-serif;opacity:.65;margin-left:8px;letter-spacing:.02em;white-space:nowrap">sürüm 2.4 · 02.12.2026</small></span></div><div class="docname" id="docName"></div>
+      <div class="logo">${ic('logo', 24)}<span>PDF Düzenleyici<small class="surum-et" style="font:500 11px/1.2 system-ui,sans-serif;opacity:.65;margin-left:8px;letter-spacing:.02em;white-space:nowrap">sürüm 2.5 · 02.12.2026</small></span></div><div class="docname" id="docName"></div>
       <button class="btn ic hb" id="bUndo" title="Geri al (Ctrl+Z)" aria-label="Geri al" disabled>${ic('undo')}<span class="hb-y">Geri</span></button><button class="btn ic hb" id="bRedo" title="Yinele (Ctrl+Y)" aria-label="Yinele" disabled>${ic('redo')}<span class="hb-y">İleri</span></button><button class="btn ic hb" id="bCizgi" title="Kesik çizgileri gizle / göster" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><rect x="4" y="5" width="16" height="14" rx="1"/></svg><span class="hb-y">Çizgiler</span></button><button class="btn ic hb" id="bBaski" title="Baskı önizleme — sayfanın yazıcıdan çıkacak hâli"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg><span class="hb-y">Önizleme</span></button>
       <button class="btn" id="bOpen" title="PDF veya görsel ekle">${ic('open')}<span class="lbl">Ekle</span></button>
       <button class="btn pri" id="bSave" disabled>${ic('save')}<span class="lbl">Kaydet</span></button>
@@ -1748,6 +1748,9 @@ const Esles = {
       if (kb.some(Boolean) && !kb.every(Boolean)) { parca = []; kel.forEach((w, j) => { const t = (j ? ' ' : '') + w, son = parca[parca.length - 1]; if (son && son.b === kb[j]) son.s += t; else parca.push({ s: t, b: kb[j] }); }); } } } catch (x) { }
     Busy.kapat();
     const ka = Esles.kutu(B.m, B.W, B.H, seg[a].xa, seg[b].xb), lkk = Esles.kutu(B.m, B.W, B.H), pad = 3 * S / 4; if (lkk) { ka.y0 = Math.min(ka.y0, lkk.y0); ka.y1 = Math.max(ka.y1, lkk.y1); }   /* örtü satırın tam yüksekliğinde (ç, ş, İ izleri kalmasın) */
+    /* 2.5: örtü komşu kelimeye kadar olan boşluğun yarısına uzanır (boşluktaki tarayıcı çizgisi de örtülür, doku onu siler) */
+    { const sol = a > 0 ? seg[a - 1].xb : null, sag = b + 1 < seg.length ? seg[b + 1].xa : null, lim = (ka.y1 - ka.y0) * 1.2;
+      if (sol != null && ka.x0 - sol < lim) ka.x0 = Math.min(ka.x0, Math.round((sol + ka.x0) / 2) + pad); if (sag != null && sag - ka.x1 < lim) ka.x1 = Math.max(ka.x1, Math.round((ka.x1 + sag) / 2) - pad); }
     const p1 = B.pdf(Math.max(0, ka.x0 - pad), Math.max(0, ka.y0 - pad)), p2 = B.pdf(Math.min(B.W, ka.x1 + pad), Math.min(B.H, ka.y1 + pad));
     const kapak = { x: Math.min(p1[0], p2[0]), y: Math.min(p1[1], p2[1]), w: Math.abs(p2[0] - p1[0]), h: Math.abs(p2[1] - p1[1]), color: B.zemin };
     let font = r ? r.font : 'tinos', bb = r ? r.b : false, size = r && r.size >= 4 && r.size <= Math.max(l.size * 1.8, B.bantPt * 1.1) ? r.size : Math.min(l.size, B.bantPt || l.size), x = r ? r.x : B.pdf(ka.x0, 0)[0], y = r ? r.y : B.pdf(0, ka.y1)[1];

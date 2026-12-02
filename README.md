@@ -1,5 +1,9 @@
 # PDF Düzenleyici
 
+## PDF Düzenleyici 2.5 (02.12.2026)
+- Taranmış kelimede örtü, komşu kelimeye kadar olan boşluğun yarısına uzanır; boşluktaki soluk tarayıcı çizgisi de örtülüp silinir.
+- Sürüm numarası artırıldı (Milli Emlak yeni sürümü buradan algılar).
+
 ## PDF Düzenleyici 2.4 (02.12.2026) — taranmış belgede kelime düzenleme
 - **Kök neden:** tıklanan satırın bandı sayfa genişliğinde aranıyordu; tablo kenar çizgileri, komşu sütun ve imzalar bandı birkaç satıra büyütüyor, punto bu yükseklikten (100 pt'ye kadar) hesaplanıyor ve kelime ayrımı kayboluyordu.
 - Band artık yalnız tıklanan satırın kendi sütununda ve en çok bir satır yüksekliğinde aranır; yazı boyundan uzun yatay/dikey koşular (tablo/çerçeve çizgisi) mürekkep sayılmaz.
