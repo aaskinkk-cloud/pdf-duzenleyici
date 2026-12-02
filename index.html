@@ -748,13 +748,18 @@ const ZeminDoku = {
       g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); await pg.render({ canvasContext: g, viewport: vp, transform: [1, 0, 0, 1, -x0, -y0] }).promise;
       const im = g.getImageData(0, 0, W, H), d = im.data, N = W * H, lum = new Float32Array(N);
       for (let i = 0; i < N; i++) lum[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
+      const d0 = d.slice();
+      /* 2.5: tarayıcının dikey çizgileri örtünün içinde de sürsün (kopukluk düzenlemeyi belli ediyordu): örtünün 6 katı yükseklikte şerit
+         alınır, sütun ortancası komşularından koyu olan sütunlar çizgidir; doldurmadan sonra o sütunlara çizginin kendi rengi geri konur */
+      const cizgi = []; try { const ek = k.h * 2.5, b2 = vp.convertToViewportRectangle([k.x, k.y - ek, k.x + k.w, k.y + k.h + ek]), sy0 = Math.floor(Math.min(b2[1], b2[3])), SH = Math.max(2, Math.ceil(Math.abs(b2[3] - b2[1])));
+        if (W * SH <= 8e6) { const c2 = document.createElement('canvas'); c2.width = W; c2.height = SH; const g2 = c2.getContext('2d', { willReadFrequently: true }); g2.fillStyle = '#fff'; g2.fillRect(0, 0, W, SH);
+          await pg.render({ canvasContext: g2, viewport: vp, transform: [1, 0, 0, 1, -x0, -sy0] }).promise; const e2 = g2.getImageData(0, 0, W, SH).data, med = new Float32Array(W);
+          for (let x = 0; x < W; x++) { const col = new Float32Array(SH); for (let y = 0; y < SH; y++) { const q = (y * W + x) * 4; col[y] = e2[q] * .3 + e2[q + 1] * .59 + e2[q + 2] * .11; } col.sort(); med[x] = col[SH >> 1]; }
+          for (let x = 0; x < W; x++) { const kom = []; for (let q = x - 12; q <= x + 12; q++) if (q >= 0 && q < W && Math.abs(q - x) > 3) kom.push(med[q]); if (kom.length < 8) continue; kom.sort((u, v) => u - v);
+            if (med[x] < kom[kom.length >> 1] - 6) { let r = 0, gg = 0, bb = 0, n = 0; for (let y = 0; y < SH; y++) { const q = (y * W + x) * 4, l = e2[q] * .3 + e2[q + 1] * .59 + e2[q + 2] * .11; if (Math.abs(l - med[x]) <= 12) { r += e2[q]; gg += e2[q + 1]; bb += e2[q + 2]; n++; } }
+              if (n) cizgi.push({ x, l: med[x], c: [r / n, gg / n, bb / n] }); } } } } catch (x) { }
       const sira = Array.from(lum).sort((x, y) => x - y), zem = sira[Math.floor(N * .8)], esik = zem - 24;   /* 2.0: soluk kenar izleri de silinsin */
       let m = new Uint8Array(N); for (let i = 0; i < N; i++) if (lum[i] < esik) m[i] = 1;
-      /* 2.4: tarayıcı çizgileri (soluk dikey/yatay şeritler) — sütun/satır ortalaması komşularından koyuysa doldurulacak alana eklenir */
-      { const serit = (L, K, at) => { const ort = new Float32Array(L); for (let a2 = 0; a2 < L; a2++) { let t2 = 0, n2 = 0; for (let b2 = 0; b2 < K; b2++) { const i = at(a2, b2); if (!m[i]) { t2 += lum[i]; n2++; } } ort[a2] = n2 > K * .3 ? t2 / n2 : NaN; }
-          const isa = new Uint8Array(L); for (let a2 = 0; a2 < L; a2++) { if (isNaN(ort[a2])) continue; const kom = []; for (let q = a2 - 10; q <= a2 + 10; q++) if (q >= 0 && q < L && Math.abs(q - a2) > 2 && !isNaN(ort[q])) kom.push(ort[q]); if (kom.length < 6) continue; kom.sort((u, v) => u - v); if (ort[a2] < kom[kom.length >> 1] - 4) isa[a2] = 1; } return isa; };
-        const sx = serit(W, H, (x, y) => y * W + x), sy = serit(H, W, (y, x) => y * W + x);
-        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (sx[x] || sy[y]) m[y * W + x] = 1; }
       for (let t = 0; t < 3; t++) { const m2 = m.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (m[i]) continue; if ((x > 0 && m[i - 1]) || (x < W - 1 && m[i + 1]) || (y > 0 && m[i - W]) || (y < H - 1 && m[i + W])) m2[i] = 1; } m = m2; }
       let s1 = 0, s2 = 0, n = 0; for (let i = 0; i < N; i++) if (!m[i]) { s1 += lum[i]; s2 += lum[i] * lum[i]; n++; }
       if (n < N * .15) return null; const sd = Math.min(18, Math.sqrt(Math.max(0, s2 / n - (s1 / n) ** 2)));
@@ -766,6 +771,7 @@ const ZeminDoku = {
         if (!yeni.length) break; for (const [i, r, gg, b] of yeni) { d[i * 4] = r; d[i * 4 + 1] = gg; d[i * 4 + 2] = b; m[i] = 0; kalan--; } }
       /* doldurulan yerlere kağıt kumlaması */
       const R = Doku.rnd(k.x + ':' + k.y); for (let i = 0; i < N; i++) { if (!dolu[i]) continue; const z = (R() + R() + R() - 1.5) * sd * 1.15; d[i * 4] += z; d[i * 4 + 1] += z; d[i * 4 + 2] += z; }
+      for (const z of cizgi) for (let y = 0; y < H; y++) { const i = y * W + z.x, l0 = lum[i]; if (l0 >= z.l - 18) { d[i * 4] = d0[i * 4]; d[i * 4 + 1] = d0[i * 4 + 1]; d[i * 4 + 2] = d0[i * 4 + 2]; } else { const zz = (R() - .5) * 6; d[i * 4] = z.c[0] + zz; d[i * 4 + 1] = z.c[1] + zz; d[i * 4 + 2] = z.c[2] + zz; } }
       g.putImageData(im, 0, 0); return c.toDataURL('image/png');
     } catch (e) { console.warn('zemin doku', e); return null; }
   },
@@ -1517,7 +1523,7 @@ const UI = {
     document.title = 'PDF Düzenleyici';
     $('#app').innerHTML = `
     <header class="top"><button class="btn ic ghost mob" id="bSide" title="Sayfalar" aria-label="Sayfalar">${ic('pages')}</button>
-      <div class="logo">${ic('logo', 24)}<span>PDF Düzenleyici<small class="surum-et" style="font:500 11px/1.2 system-ui,sans-serif;opacity:.65;margin-left:8px;letter-spacing:.02em;white-space:nowrap">sürüm 2.5 · 02.12.2026</small></span></div><div class="docname" id="docName"></div>
+      <div class="logo">${ic('logo', 24)}<span>PDF Düzenleyici<small class="surum-et" style="font:500 11px/1.2 system-ui,sans-serif;opacity:.65;margin-left:8px;letter-spacing:.02em;white-space:nowrap">sürüm 2.6 · 02.12.2026</small></span></div><div class="docname" id="docName"></div>
       <button class="btn ic hb" id="bUndo" title="Geri al (Ctrl+Z)" aria-label="Geri al" disabled>${ic('undo')}<span class="hb-y">Geri</span></button><button class="btn ic hb" id="bRedo" title="Yinele (Ctrl+Y)" aria-label="Yinele" disabled>${ic('redo')}<span class="hb-y">İleri</span></button><button class="btn ic hb" id="bCizgi" title="Kesik çizgileri gizle / göster" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><rect x="4" y="5" width="16" height="14" rx="1"/></svg><span class="hb-y">Çizgiler</span></button><button class="btn ic hb" id="bBaski" title="Baskı önizleme — sayfanın yazıcıdan çıkacak hâli"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg><span class="hb-y">Önizleme</span></button>
       <button class="btn" id="bOpen" title="PDF veya görsel ekle">${ic('open')}<span class="lbl">Ekle</span></button>
       <button class="btn pri" id="bSave" disabled>${ic('save')}<span class="lbl">Kaydet</span></button>

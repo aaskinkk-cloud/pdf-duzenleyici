@@ -1,5 +1,8 @@
 # PDF Düzenleyici
 
+## PDF Düzenleyici 2.6 (02.12.2026)
+- Tarayıcının dikey çizgileri örtünün içinde de sürer (önceden örtüde kesiliyor, düzenleme belli oluyordu): çizgi, örtünün 6 katı yükseklikteki şeritten tanınır, doldurmadan sonra kendi rengiyle geri konur. 2.4'teki "soluk çizgiyi sil" davranışı kaldırıldı.
+
 ## PDF Düzenleyici 2.5 (02.12.2026)
 - Taranmış kelimede örtü, komşu kelimeye kadar olan boşluğun yarısına uzanır; boşluktaki soluk tarayıcı çizgisi de örtülüp silinir.
 - Sürüm numarası artırıldı (Milli Emlak yeni sürümü buradan algılar).
