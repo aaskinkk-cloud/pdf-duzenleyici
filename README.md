@@ -1,5 +1,11 @@
 # PDF Düzenleyici
 
+## PDF Düzenleyici 2.4 (02.12.2026) — taranmış belgede kelime düzenleme
+- **Kök neden:** tıklanan satırın bandı sayfa genişliğinde aranıyordu; tablo kenar çizgileri, komşu sütun ve imzalar bandı birkaç satıra büyütüyor, punto bu yükseklikten (100 pt'ye kadar) hesaplanıyor ve kelime ayrımı kayboluyordu.
+- Band artık yalnız tıklanan satırın kendi sütununda ve en çok bir satır yüksekliğinde aranır; yazı boyundan uzun yatay/dikey koşular (tablo/çerçeve çizgisi) mürekkep sayılmaz.
+- Kelime arası eşiği satırın kendi boşluk dağılımından bulunur: "2.100,14" nokta/virgülden bölünmez, tek kelime seçilir.
+- Punto, harf boylarından sütun sütun ölçülür; büyük harf/rakam yoğun satırda şişmez. Hesaplanan punto makul aralık dışındaysa satır boyuna göre sınırlanır.
+
 ## Belge Stüdyosu 1.1 (20.11.2026) — kaydetme düzeltmesi
 - Milli Emlak (Apps Script) gibi iç içe çerçevelerde **İndir / Kaydet** "Kaydedildi" deyip dosya vermiyordu. Artık "Farklı kaydet" penceresi yalnız uygulama en üst penceredeyken denenir (iç çerçevede başarısız deneme dokunuş iznini harcıyordu); indirme erişilebilen **en üst pencereden** yapılır.
 - Her indirmeden sonra ekranda **İndir · Aç** çubuğu (45 sn; üzerine gelince kalır): dosya inmediyse *İndir*'e dokun ya da *Aç* ile yeni sekmede açıp oradan kaydet/paylaş. Yanıltıcı "Kaydedildi" bildirimi yerine "İndirildi".

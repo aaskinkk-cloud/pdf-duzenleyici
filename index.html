@@ -1512,7 +1512,7 @@ const UI = {
     document.title = 'PDF Düzenleyici';
     $('#app').innerHTML = `
     <header class="top"><button class="btn ic ghost mob" id="bSide" title="Sayfalar" aria-label="Sayfalar">${ic('pages')}</button>
-      <div class="logo">${ic('logo', 24)}<span>PDF Düzenleyici<small class="surum-et" style="font:500 11px/1.2 system-ui,sans-serif;opacity:.65;margin-left:8px;letter-spacing:.02em;white-space:nowrap">sürüm 2.3 · 30.10.2026</small></span></div><div class="docname" id="docName"></div>
+      <div class="logo">${ic('logo', 24)}<span>PDF Düzenleyici<small class="surum-et" style="font:500 11px/1.2 system-ui,sans-serif;opacity:.65;margin-left:8px;letter-spacing:.02em;white-space:nowrap">sürüm 2.4 · 02.12.2026</small></span></div><div class="docname" id="docName"></div>
       <button class="btn ic hb" id="bUndo" title="Geri al (Ctrl+Z)" aria-label="Geri al" disabled>${ic('undo')}<span class="hb-y">Geri</span></button><button class="btn ic hb" id="bRedo" title="Yinele (Ctrl+Y)" aria-label="Yinele" disabled>${ic('redo')}<span class="hb-y">İleri</span></button><button class="btn ic hb" id="bCizgi" title="Kesik çizgileri gizle / göster" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><rect x="4" y="5" width="16" height="14" rx="1"/></svg><span class="hb-y">Çizgiler</span></button><button class="btn ic hb" id="bBaski" title="Baskı önizleme — sayfanın yazıcıdan çıkacak hâli"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg><span class="hb-y">Önizleme</span></button>
       <button class="btn" id="bOpen" title="PDF veya görsel ekle">${ic('open')}<span class="lbl">Ekle</span></button>
       <button class="btn pri" id="bSave" disabled>${ic('save')}<span class="lbl">Kaydet</span></button>
@@ -1616,7 +1616,7 @@ const Esles = {
       let var_ = false; for (let i = 0; i < ol.fnArray.length; i++) if (ol.fnArray[i] === O.setTextRenderingMode) { const m = ol.argsArray[i] && ol.argsArray[i][0]; if (m === 3 || m === 7) { var_ = true; break; } }
       p._ocr = var_; } catch (e) { p._ocr = false; } return p._ocr;
   },
-  async bolge(p, k) {
+  async bolge(p, k, sz) {
     const pg = await St.docs.get(p.src.doc).pdf.getPage(p.src.index + 1), S = this.S, vp = pg.getViewport({ scale: S }), a = vp.convertToViewportRectangle([k.x, k.y, k.x + k.w, k.y + k.h]);
     const x0 = Math.floor(Math.min(a[0], a[2])), y0 = Math.floor(Math.min(a[1], a[3])), W = Math.max(4, Math.ceil(Math.abs(a[2] - a[0]))), H = Math.max(4, Math.ceil(Math.abs(a[3] - a[1])));
     const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
@@ -1624,6 +1624,10 @@ const Esles = {
     const d = g.getImageData(0, 0, W, H).data, N = W * H, lum = new Float32Array(N); for (let i = 0; i < N; i++) lum[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
     const sr = Array.from(lum).sort((x, y) => x - y), zem = sr[Math.floor(N * .8)], esik = zem - 45, m = new Uint8Array(N); for (let i = 0; i < N; i++) if (lum[i] < esik) m[i] = 1;
     /* tablo çizgileri (uzun yatay/dikey koşular) mürekkep sayılmaz */
+    if (sz > 0) { const Lh = Math.max(12, Math.round(sz * S * 2.5)), Lv = Math.max(10, Math.round(sz * S * 1.35));   /* 2.4: yazı boyundan uzun koşular çizgidir (tablo/çerçeve) */
+      for (let y = 0; y < H; y++) { let b = -1; for (let x = 0; x <= W; x++) { const o = x < W && m[y * W + x]; if (o) { if (b < 0) b = x; } else if (b >= 0) { if (x - b > Lh) for (let q = b; q < x; q++) m[y * W + q] = 2; b = -1; } } }
+      for (let x = 0; x < W; x++) { let b = -1; for (let y = 0; y <= H; y++) { const o = y < H && m[y * W + x]; if (o) { if (b < 0) b = y; } else if (b >= 0) { if (y - b > Lv) for (let q = b; q < y; q++) m[q * W + x] = 2; b = -1; } } }
+      for (let i = 0; i < N; i++) if (m[i] === 2) m[i] = 0; }
     for (let y = 0; y < H; y++) { let n = 0; for (let x = 0; x < W; x++) n += m[y * W + x]; if (n > W * .85) for (let x = 0; x < W; x++) m[y * W + x] = 0; }
     for (let x = 0; x < W; x++) { let n = 0; for (let y = 0; y < H; y++) n += m[y * W + x]; if (n > H * .85) for (let y = 0; y < H; y++) m[y * W + x] = 0; }
     /* renkler */
@@ -1634,8 +1638,29 @@ const Esles = {
   },
   kutu(m, W, H, xa = 0, xb = W) { let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let y = 0; y < H; y++) for (let x = xa; x < xb; x++) if (m[y * W + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return x1 < 0 ? null : { x0, y0, x1: x1 + 1, y1: y1 + 1 }; },
   /* kelime sınırları: sütun izdüşümünde yazı yüksekliğinin ~%30'undan geniş boşluklar */
+  /* 2.4: tıklanan taranmış satırın bandı — yalnız satırın x aralığında izdüşüm, en çok bir satır yüksekliği; çizgiler koşu boyuyla silinir */
+  async satirBant(p, l, pw) {
+    const S = this.S, B0 = await this.bolge(p, { x: 0, y: l.y - l.size * 1.6 - 8, w: pw, h: l.size * 4 + 16 }, l.size), rc = new Uint32Array(B0.H);
+    const xa0 = Math.max(0, Math.floor(B0.vp.convertToViewportPoint(l.x - 6, l.y)[0] - B0.x0)), xb0 = Math.min(B0.W, Math.ceil(B0.vp.convertToViewportPoint(l.x + (l.w || 0) + 6, l.y)[0] - B0.x0));
+    for (let y = 0; y < B0.H; y++) { let n = 0; for (let x = xa0; x < xb0; x++) n += B0.m[y * B0.W + x]; rc[y] = n; }
+    const hedefY = Math.round(B0.vp.convertToViewportPoint(l.x, l.y + l.size * .3)[1] - B0.y0), maks = Math.round(l.size * S * 1.25); let ty = -1, ed = 1e9;
+    for (let y = 0; y < B0.H; y++) if (rc[y] && Math.abs(y - hedefY) < ed) { ed = Math.abs(y - hedefY); ty = y; }
+    let B;
+    if (ty >= 0) { const bos = Math.max(2, Math.round(S * .6)); let r0 = ty, r1 = ty, g = 0;
+      for (let y = ty - 1; y >= 0 && ty - y <= maks; y--) { if (rc[y]) { r0 = y; g = 0; } else if (++g > bos) break; } g = 0;
+      for (let y = ty + 1; y < B0.H && y - ty <= maks; y++) { if (rc[y]) { r1 = y; g = 0; } else if (++g > bos) break; }
+      if (r1 - r0 > maks) { const c = Math.round((r0 + r1) / 2); r0 = Math.max(0, c - (maks >> 1)); r1 = Math.min(B0.H - 1, r0 + maks); }
+      const ya = B0.pdf(0, r0)[1], yb2 = B0.pdf(0, r1 + 1)[1], ust = Math.max(ya, yb2) + 2, alt = Math.min(ya, yb2) - 2;
+      B = await this.bolge(p, { x: 0, y: alt, w: pw, h: ust - alt }, l.size); B.bantPt = (ust - alt) / 1.15; B.xr = [xa0, xb0]; }
+    else { B = await this.bolge(p, { x: 0, y: l.y - l.size * .4, w: pw, h: l.size * 1.5 }, l.size); B.bantPt = l.size * 1.3; }
+    return B;
+  },
   kelimeler(B) { const { m, W, H } = B, k = this.kutu(m, W, H); if (!k) return []; const col = new Uint16Array(W); for (let x = 0; x < W; x++) { let n = 0; for (let y = k.y0; y < k.y1; y++) n += m[y * W + x]; col[x] = n; }
-    const gmin = Math.max(3, (k.y1 - k.y0) * .16), seg = []; let bas = -1, bos = 0;
+    /* 2.4: kelime arası eşiği satırın kendi boşluklarından (harf arası / nokta-virgül boşluğu / kelime arası kümeleri) */
+    const hh = k.y1 - k.y0, gl = []; { let g = 0, ic = false; for (let x = k.x0; x <= k.x1; x++) { if (col[x] > 0) { if (ic && g) gl.push(g); ic = true; g = 0; } else if (ic) g++; } }
+    const ad = [...new Set(gl.filter(g => g >= hh * .08 && g <= hh * .45))].sort((p, q) => p - q); let gmin = Math.max(3, hh * .2), enO = 1.35;
+    for (let i = 0; i + 1 < ad.length; i++) { const o = ad[i + 1] / ad[i]; if (o > enO && ad[i + 1] >= hh * .13) { enO = o; gmin = ad[i + 1]; } }
+    const seg = []; let bas = -1, bos = 0;
     for (let x = 0; x <= W; x++) { const dolu = x < W && col[x] > 0; if (dolu) { if (bas < 0) bas = x; bos = 0; } else if (bas >= 0) { bos++; if (bos >= gmin || x === W) { seg.push([bas, x - bos + 1]); bas = -1; bos = 0; } } }
     return seg.map(([a, b]) => ({ xa: a, xb: b, k: this.kutu(m, W, H, a, b) })).filter(s => s.k && (s.xb - s.xa) > 2);
   },
@@ -1648,10 +1673,15 @@ const Esles = {
   /* görünen harflerle yazı tipi/punto/kalınlık: aile satırın tamamının çizgi kontrastından, kalınlık seçilen kelimelerin
      gövde kalınlığından, punto satırın x-yüksekliğinden, taban çizgisi yoğun bandın altından (OCR metni hatalı olsa da çalışır) */
   async bul(B, metin, xa = 0, xb = B.W) {
-    const ok = this.kutu(B.m, B.W, B.H, xa, xb), lk = this.kutu(B.m, B.W, B.H); if (!ok || !lk) return null; metin = String(metin || '').trim() || 'Mahallesi';
+    const xr = B.xr || [0, B.W], ok = this.kutu(B.m, B.W, B.H, xa, xb), lk = this.kutu(B.m, B.W, B.H, xr[0], xr[1]) || this.kutu(B.m, B.W, B.H); if (!ok || !lk) return null; metin = String(metin || '').trim() || 'Mahallesi';
     const ozL = this.ozellik(B.m, B.W, B.H, lk), ozS = this.ozellik(B.m, B.W, B.H, ok);   /* kalınlık = gövde / x-yüksekliği (aşağıda) */
-    const rc = new Uint16Array(B.H); let rmax = 0; for (let y = lk.y0; y < lk.y1; y++) { let n = 0; for (let x = 0; x < B.W; x++) n += B.m[y * B.W + x]; rc[y] = n; if (n > rmax) rmax = n; }
-    let yt = -1, yb = -1; for (let y = lk.y0; y < lk.y1; y++) if (rc[y] >= rmax * .45) { if (yt < 0) yt = y; yb = y; } const xh = Math.max(4, yb - yt + 1); ozL.kalin = ozL.gov / xh; ozS.kalin = ozS.gov / xh;
+    const rc = new Uint16Array(B.H); let rmax = 0; for (let y = lk.y0; y < lk.y1; y++) { let n = 0; for (let x = Math.max(0, xr[0]); x < Math.min(B.W, xr[1]); x++) n += B.m[y * B.W + x]; rc[y] = n; if (n > rmax) rmax = n; }
+    let yt = -1, yb = -1; for (let y = lk.y0; y < lk.y1; y++) if (rc[y] >= rmax * .45) { if (yt < 0) yt = y; yb = y; } let xh = Math.max(4, yb - yt + 1);
+    /* 2.4: x-yüksekliği sütun sütun harf boylarından: büyük harf/rakam yoğun satırda şişmez; satır tümüyle büyük harf/rakamsa büyük harf boyundan */
+    { const hs = []; for (let x = Math.max(0, xr[0]); x < Math.min(B.W, xr[1]); x++) { let t = -1; for (let y = lk.y0; y <= yb; y++) if (B.m[y * B.W + x]) { t = y; break; } if (t >= 0 && B.m[yb * B.W + x] | B.m[Math.max(0, yb - 1) * B.W + x]) hs.push(yb - t + 1); }
+      if (hs.length > 8) { hs.sort((p, q) => p - q); const p30 = hs[Math.floor(hs.length * .3)], p90 = hs[Math.floor(hs.length * .9)];
+        xh = p90 > p30 * 1.25 ? Math.max(4, p30) : Math.max(4, Math.round(hs[Math.floor(hs.length * .5)] * .7)); } }
+    ozL.kalin = ozL.gov / xh; ozS.kalin = ozS.gov / xh;
     const ORNEK = 'Hazine mahallesinde bulunan taşınmaz', tmp = document.createElement('canvas'), tg = tmp.getContext('2d', { willReadFrequently: true });
     const ciz = async (f, b) => { await Fonts.loadCss(f, b, false); const fnt = s => `${b ? '700' : '400'} ${s}px ${Fonts.stack(f)}`; tg.font = fnt(100); const xr = tg.measureText('x').actualBoundingBoxAscent / 100, fs = xh / xr;
       tg.font = fnt(fs); const w = Math.ceil(tg.measureText(ORNEK).width + 10), h = Math.ceil(fs * 1.5); tmp.width = w; tmp.height = h; tg.fillStyle = '#fff'; tg.fillRect(0, 0, w, h); tg.fillStyle = '#000'; tg.font = fnt(fs); tg.fillText(ORNEK, 4, fs * 1.1);
@@ -1687,16 +1717,7 @@ const Esles = {
     Busy.ac('Kelime ve yazı tipi bulunuyor…'); let B, seg;
     try { const pw = p.w || 612;
       /* OCR katmanının punto/konumu görünen yazıyla tutmayabilir: önce geniş bant al, görünen satırı satır izdüşümünden bul */
-      const B0 = await Esles.bolge(p, { x: 0, y: l.y - l.size * 1.6 - 8, w: pw, h: l.size * 4 + 16 }), rc = new Uint32Array(B0.H);
-      for (let y = 0; y < B0.H; y++) { let n = 0; for (let x = 0; x < B0.W; x++) n += B0.m[y * B0.W + x]; rc[y] = n; }
-      const hedefY = Math.round(B0.vp.convertToViewportPoint(l.x, l.y + l.size * .3)[1] - B0.y0); let ty = -1, ed = 1e9;
-      for (let y = 0; y < B0.H; y++) if (rc[y] && Math.abs(y - hedefY) < ed) { ed = Math.abs(y - hedefY); ty = y; }
-      if (ty >= 0) { const bos = Math.max(2, Math.round(Esles.S * .6)); let r0 = ty, r1 = ty, g = 0;
-        for (let y = ty - 1; y >= 0; y--) { if (rc[y]) { r0 = y; g = 0; } else if (++g > bos) break; } g = 0;
-        for (let y = ty + 1; y < B0.H; y++) { if (rc[y]) { r1 = y; g = 0; } else if (++g > bos) break; }
-        const ya = B0.pdf(0, r0)[1], yb2 = B0.pdf(0, r1 + 1)[1], ust = Math.max(ya, yb2) + 2, alt = Math.min(ya, yb2) - 2;
-        B = await Esles.bolge(p, { x: 0, y: alt, w: pw, h: ust - alt }); }
-      else B = await Esles.bolge(p, { x: 0, y: l.y - l.size * .4, w: pw, h: l.size * 1.5 });
+      B = await Esles.satirBant(p, l, pw);
       seg = Esles.kelimeler(B); } catch (x) { Busy.kapat(); return eski(lb); }
     if (!seg.length) { Busy.kapat(); return eski(lb); }
     const ov = $('#ov'), r0 = ov.getBoundingClientRect(), S = Esles.S, vs = View.v.scale;
@@ -1724,7 +1745,7 @@ const Esles = {
     const ka = Esles.kutu(B.m, B.W, B.H, seg[a].xa, seg[b].xb), lkk = Esles.kutu(B.m, B.W, B.H), pad = 3 * S / 4; if (lkk) { ka.y0 = Math.min(ka.y0, lkk.y0); ka.y1 = Math.max(ka.y1, lkk.y1); }   /* örtü satırın tam yüksekliğinde (ç, ş, İ izleri kalmasın) */
     const p1 = B.pdf(Math.max(0, ka.x0 - pad), Math.max(0, ka.y0 - pad)), p2 = B.pdf(Math.min(B.W, ka.x1 + pad), Math.min(B.H, ka.y1 + pad));
     const kapak = { x: Math.min(p1[0], p2[0]), y: Math.min(p1[1], p2[1]), w: Math.abs(p2[0] - p1[0]), h: Math.abs(p2[1] - p1[1]), color: B.zemin };
-    let font = r ? r.font : 'tinos', bb = r ? r.b : false, size = r && r.size >= 4 ? r.size : l.size, x = r ? r.x : B.pdf(ka.x0, 0)[0], y = r ? r.y : B.pdf(0, ka.y1)[1];
+    let font = r ? r.font : 'tinos', bb = r ? r.b : false, size = r && r.size >= 4 && r.size <= Math.max(l.size * 1.8, B.bantPt * 1.1) ? r.size : Math.min(l.size, B.bantPt || l.size), x = r ? r.x : B.pdf(ka.x0, 0)[0], y = r ? r.y : B.pdf(0, ka.y1)[1];
     if (!ocr) {   /* normal PDF'te yazı tipi adı, punto ve taban çizgisi PDF'in kendisinden (kesin); yalnız ad belirsizse görünen harfler */
       const ilk = havuz.filter(q => { const c = q.x + q.w / 2; return c >= xa - 1 && c <= xb + 1; }).sort((p1, p2) => p1.x - p2.x), fnA = (ilk[0] && ilk[0].fn) || l.fn || '';
       if (AD_BELLI.test(fnA)) { font = Fonts.fromName(fnA); bb = /bold|black|heavy|semibold|demi|,b\b|-b\b/i.test(fnA); }
