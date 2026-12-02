@@ -750,6 +750,11 @@ const ZeminDoku = {
       for (let i = 0; i < N; i++) lum[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
       const sira = Array.from(lum).sort((x, y) => x - y), zem = sira[Math.floor(N * .8)], esik = zem - 24;   /* 2.0: soluk kenar izleri de silinsin */
       let m = new Uint8Array(N); for (let i = 0; i < N; i++) if (lum[i] < esik) m[i] = 1;
+      /* 2.4: tarayıcı çizgileri (soluk dikey/yatay şeritler) — sütun/satır ortalaması komşularından koyuysa doldurulacak alana eklenir */
+      { const serit = (L, K, at) => { const ort = new Float32Array(L); for (let a2 = 0; a2 < L; a2++) { let t2 = 0, n2 = 0; for (let b2 = 0; b2 < K; b2++) { const i = at(a2, b2); if (!m[i]) { t2 += lum[i]; n2++; } } ort[a2] = n2 > K * .3 ? t2 / n2 : NaN; }
+          const isa = new Uint8Array(L); for (let a2 = 0; a2 < L; a2++) { if (isNaN(ort[a2])) continue; const kom = []; for (let q = a2 - 10; q <= a2 + 10; q++) if (q >= 0 && q < L && Math.abs(q - a2) > 2 && !isNaN(ort[q])) kom.push(ort[q]); if (kom.length < 6) continue; kom.sort((u, v) => u - v); if (ort[a2] < kom[kom.length >> 1] - 4) isa[a2] = 1; } return isa; };
+        const sx = serit(W, H, (x, y) => y * W + x), sy = serit(H, W, (y, x) => y * W + x);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (sx[x] || sy[y]) m[y * W + x] = 1; }
       for (let t = 0; t < 3; t++) { const m2 = m.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (m[i]) continue; if ((x > 0 && m[i - 1]) || (x < W - 1 && m[i + 1]) || (y > 0 && m[i - W]) || (y < H - 1 && m[i + W])) m2[i] = 1; } m = m2; }
       let s1 = 0, s2 = 0, n = 0; for (let i = 0; i < N; i++) if (!m[i]) { s1 += lum[i]; s2 += lum[i] * lum[i]; n++; }
       if (n < N * .15) return null; const sd = Math.min(18, Math.sqrt(Math.max(0, s2 / n - (s1 / n) ** 2)));

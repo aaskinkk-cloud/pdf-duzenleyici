@@ -4,6 +4,7 @@
 - **Kök neden:** tıklanan satırın bandı sayfa genişliğinde aranıyordu; tablo kenar çizgileri, komşu sütun ve imzalar bandı birkaç satıra büyütüyor, punto bu yükseklikten (100 pt'ye kadar) hesaplanıyor ve kelime ayrımı kayboluyordu.
 - Band artık yalnız tıklanan satırın kendi sütununda ve en çok bir satır yüksekliğinde aranır; yazı boyundan uzun yatay/dikey koşular (tablo/çerçeve çizgisi) mürekkep sayılmaz.
 - Kelime arası eşiği satırın kendi boşluk dağılımından bulunur: "2.100,14" nokta/virgülden bölünmez, tek kelime seçilir.
+- Örtü zemin dokusu: mürekkep sayılmayacak kadar soluk tarayıcı çizgileri (dikey/yatay şerit) artık dokuya kopyalanmaz, çevreden doldurulur.
 - `sw.js` geri kondu (2.3'te silinmişti): Milli Emlak yeni sürümü bu dosyadaki sürümden anlar; dosya yokken güncelleme algılanmıyordu.
 - Punto, harf boylarından sütun sütun ölçülür; büyük harf/rakam yoğun satırda şişmez. Hesaplanan punto makul aralık dışındaysa satır boyuna göre sınırlanır.
 
