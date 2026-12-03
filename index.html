@@ -743,21 +743,28 @@ const ZeminDoku = {
   async uret(p, k) {
     try { if (!p.src.doc || (View.v && View.v.rotation)) return null; const pg = await St.docs.get(p.src.doc).pdf.getPage(p.src.index + 1), S = 4;
       const vp = pg.getViewport({ scale: S }), a = vp.convertToViewportRectangle([k.x, k.y, k.x + k.w, k.y + k.h]);
-      const x0 = Math.floor(Math.min(a[0], a[2])), y0 = Math.floor(Math.min(a[1], a[3])), W = Math.max(2, Math.ceil(Math.abs(a[2] - a[0]))), H = Math.max(2, Math.ceil(Math.abs(a[3] - a[1])));
+      /* 2.7: resim örtü kutusuyla birebir hizalı üretilir (yuvarlama kayması içerideki çizgiyi dışarıdakine göre kaydırıyordu) */
+      const ax = Math.min(a[0], a[2]), ay = Math.min(a[1], a[3]), wE = Math.max(.5, Math.abs(a[2] - a[0])), hE = Math.max(.5, Math.abs(a[3] - a[1])), W = Math.max(2, Math.ceil(wE)), H = Math.max(2, Math.ceil(hE)), fx = W / wE, fy = H / hE;
       if (W * H > 4e6) return null; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
-      g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); await pg.render({ canvasContext: g, viewport: vp, transform: [1, 0, 0, 1, -x0, -y0] }).promise;
+      g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); await pg.render({ canvasContext: g, viewport: vp, transform: [fx, 0, 0, fy, -ax * fx, -ay * fy] }).promise;
       const im = g.getImageData(0, 0, W, H), d = im.data, N = W * H, lum = new Float32Array(N);
       for (let i = 0; i < N; i++) lum[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
       const d0 = d.slice();
       /* 2.5: tarayıcının dikey çizgileri örtünün içinde de sürsün (kopukluk düzenlemeyi belli ediyordu): örtünün 6 katı yükseklikte şerit
          alınır, sütun ortancası komşularından koyu olan sütunlar çizgidir; doldurmadan sonra o sütunlara çizginin kendi rengi geri konur */
-      const cizgi = []; try { const ek = k.h * 2.5, b2 = vp.convertToViewportRectangle([k.x, k.y - ek, k.x + k.w, k.y + k.h + ek]), sy0 = Math.floor(Math.min(b2[1], b2[3])), SH = Math.max(2, Math.ceil(Math.abs(b2[3] - b2[1])));
+      const cizgi = []; let klon = null; try { const ek = k.h * 2.5, b2 = vp.convertToViewportRectangle([k.x, k.y - ek, k.x + k.w, k.y + k.h + ek]), sy0 = Math.floor(Math.min(b2[1], b2[3])), SH = Math.max(2, Math.ceil(Math.abs(b2[3] - b2[1])));
         if (W * SH <= 8e6) { const c2 = document.createElement('canvas'); c2.width = W; c2.height = SH; const g2 = c2.getContext('2d', { willReadFrequently: true }); g2.fillStyle = '#fff'; g2.fillRect(0, 0, W, SH);
-          await pg.render({ canvasContext: g2, viewport: vp, transform: [1, 0, 0, 1, -x0, -sy0] }).promise; const e2 = g2.getImageData(0, 0, W, SH).data, med = new Float32Array(W);
+          await pg.render({ canvasContext: g2, viewport: vp, transform: [fx, 0, 0, fy, -ax * fx, -sy0 * fy] }).promise; const e2 = g2.getImageData(0, 0, W, SH).data, med = new Float32Array(W);
           for (let x = 0; x < W; x++) { const col = new Float32Array(SH); for (let y = 0; y < SH; y++) { const q = (y * W + x) * 4; col[y] = e2[q] * .3 + e2[q + 1] * .59 + e2[q + 2] * .11; } col.sort(); med[x] = col[SH >> 1]; }
           for (let x = 0; x < W; x++) { const kom = []; for (let q = x - 12; q <= x + 12; q++) if (q >= 0 && q < W && Math.abs(q - x) > 3) kom.push(med[q]); if (kom.length < 8) continue; kom.sort((u, v) => u - v);
             if (med[x] < kom[kom.length >> 1] - 6) { let r = 0, gg = 0, bb = 0, n = 0; for (let y = 0; y < SH; y++) { const q = (y * W + x) * 4, l = e2[q] * .3 + e2[q + 1] * .59 + e2[q + 2] * .11; if (Math.abs(l - med[x]) <= 12) { r += e2[q]; gg += e2[q + 1]; bb += e2[q + 2]; n++; } }
-              if (n) cizgi.push({ x, l: med[x], c: [r / n, gg / n, bb / n] }); } } } } catch (x) { }
+              if (n) cizgi.push({ x, l: med[x], c: [r / n, gg / n, bb / n] }); } }
+          /* 2.7: çizgi örtü dışındaki temiz satırlardan birebir klonlanır (kenar yumuşaması dahil, ±2 sütun) */
+          if (cizgi.length) { const kol = new Set(); cizgi.forEach(z => { for (let q = z.x - 2; q <= z.x + 2; q++) if (q >= 0 && q < W) kol.add(q); });
+            const ks = [...kol], kutY0 = Math.round((ay - sy0) * fy), kutY1 = kutY0 + H, esL = Math.min(...cizgi.map(z => z.l)) - 18, temiz = [];
+            const zm = []; for (let y = 0; y < SH; y += 3) for (let x = 0; x < W; x += 3) { const q = (y * W + x) * 4; zm.push(e2[q] * .3 + e2[q + 1] * .59 + e2[q + 2] * .11); } zm.sort((u, v) => u - v); const esZ = zm[Math.floor(zm.length * .8)] - 24;
+            for (let y = 0; y < SH; y++) { if (y >= kutY0 - 2 && y < kutY1 + 2) continue; let ok = true; for (const x of ks) { const q = (y * W + x) * 4, l = e2[q] * .3 + e2[q + 1] * .59 + e2[q + 2] * .11; if (l < (cizgi.some(z => z.x === x) ? esL : Math.min(esL, esZ))) { ok = false; break; } } if (ok) temiz.push(y); }
+            if (temiz.length >= 4) klon = { ks, temiz, e2 }; } } } catch (x) { }
       const sira = Array.from(lum).sort((x, y) => x - y), zem = sira[Math.floor(N * .8)], esik = zem - 24;   /* 2.0: soluk kenar izleri de silinsin */
       let m = new Uint8Array(N); for (let i = 0; i < N; i++) if (lum[i] < esik) m[i] = 1;
       for (let t = 0; t < 3; t++) { const m2 = m.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (m[i]) continue; if ((x > 0 && m[i - 1]) || (x < W - 1 && m[i + 1]) || (y > 0 && m[i - W]) || (y < H - 1 && m[i + W])) m2[i] = 1; } m = m2; }
@@ -771,7 +778,8 @@ const ZeminDoku = {
         if (!yeni.length) break; for (const [i, r, gg, b] of yeni) { d[i * 4] = r; d[i * 4 + 1] = gg; d[i * 4 + 2] = b; m[i] = 0; kalan--; } }
       /* doldurulan yerlere kağıt kumlaması */
       const R = Doku.rnd(k.x + ':' + k.y); for (let i = 0; i < N; i++) { if (!dolu[i]) continue; const z = (R() + R() + R() - 1.5) * sd * 1.15; d[i * 4] += z; d[i * 4 + 1] += z; d[i * 4 + 2] += z; }
-      for (const z of cizgi) for (let y = 0; y < H; y++) { const i = y * W + z.x, l0 = lum[i]; if (l0 >= z.l - 18) { d[i * 4] = d0[i * 4]; d[i * 4 + 1] = d0[i * 4 + 1]; d[i * 4 + 2] = d0[i * 4 + 2]; } else { const zz = (R() - .5) * 6; d[i * 4] = z.c[0] + zz; d[i * 4 + 1] = z.c[1] + zz; d[i * 4 + 2] = z.c[2] + zz; } }
+      if (klon) { const T = klon.temiz, kaydir = Math.floor((R() * T.length)); for (let y = 0; y < H; y++) { const sy = T[(y + kaydir) % T.length]; for (const x of klon.ks) { const i = y * W + x, q = (sy * W + x) * 4; d[i * 4] = klon.e2[q]; d[i * 4 + 1] = klon.e2[q + 1]; d[i * 4 + 2] = klon.e2[q + 2]; } } }
+      else for (const z of cizgi) for (let y = 0; y < H; y++) { const i = y * W + z.x, l0 = lum[i]; if (l0 >= z.l - 18) { d[i * 4] = d0[i * 4]; d[i * 4 + 1] = d0[i * 4 + 1]; d[i * 4 + 2] = d0[i * 4 + 2]; } else { const zz = (R() - .5) * 6; d[i * 4] = z.c[0] + zz; d[i * 4 + 1] = z.c[1] + zz; d[i * 4 + 2] = z.c[2] + zz; } }
       g.putImageData(im, 0, 0); return c.toDataURL('image/png');
     } catch (e) { console.warn('zemin doku', e); return null; }
   },
@@ -1523,7 +1531,7 @@ const UI = {
     document.title = 'PDF Düzenleyici';
     $('#app').innerHTML = `
     <header class="top"><button class="btn ic ghost mob" id="bSide" title="Sayfalar" aria-label="Sayfalar">${ic('pages')}</button>
-      <div class="logo">${ic('logo', 24)}<span>PDF Düzenleyici<small class="surum-et" style="font:500 11px/1.2 system-ui,sans-serif;opacity:.65;margin-left:8px;letter-spacing:.02em;white-space:nowrap">sürüm 2.6 · 02.12.2026</small></span></div><div class="docname" id="docName"></div>
+      <div class="logo">${ic('logo', 24)}<span>PDF Düzenleyici<small class="surum-et" style="font:500 11px/1.2 system-ui,sans-serif;opacity:.65;margin-left:8px;letter-spacing:.02em;white-space:nowrap">sürüm 2.7 · 03.12.2026</small></span></div><div class="docname" id="docName"></div>
       <button class="btn ic hb" id="bUndo" title="Geri al (Ctrl+Z)" aria-label="Geri al" disabled>${ic('undo')}<span class="hb-y">Geri</span></button><button class="btn ic hb" id="bRedo" title="Yinele (Ctrl+Y)" aria-label="Yinele" disabled>${ic('redo')}<span class="hb-y">İleri</span></button><button class="btn ic hb" id="bCizgi" title="Kesik çizgileri gizle / göster" aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><rect x="4" y="5" width="16" height="14" rx="1"/></svg><span class="hb-y">Çizgiler</span></button><button class="btn ic hb" id="bBaski" title="Baskı önizleme — sayfanın yazıcıdan çıkacak hâli"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg><span class="hb-y">Önizleme</span></button>
       <button class="btn" id="bOpen" title="PDF veya görsel ekle">${ic('open')}<span class="lbl">Ekle</span></button>
       <button class="btn pri" id="bSave" disabled>${ic('save')}<span class="lbl">Kaydet</span></button>
@@ -1759,7 +1767,7 @@ const Esles = {
       if (sol != null && ka.x0 - sol < lim) ka.x0 = Math.min(ka.x0, Math.round((sol + ka.x0) / 2) + pad); if (sag != null && sag - ka.x1 < lim) ka.x1 = Math.max(ka.x1, Math.round((ka.x1 + sag) / 2) - pad); }
     const p1 = B.pdf(Math.max(0, ka.x0 - pad), Math.max(0, ka.y0 - pad)), p2 = B.pdf(Math.min(B.W, ka.x1 + pad), Math.min(B.H, ka.y1 + pad));
     const kapak = { x: Math.min(p1[0], p2[0]), y: Math.min(p1[1], p2[1]), w: Math.abs(p2[0] - p1[0]), h: Math.abs(p2[1] - p1[1]), color: B.zemin };
-    let font = r ? r.font : 'tinos', bb = r ? r.b : false, size = r && r.size >= 4 && r.size <= Math.max(l.size * 1.8, B.bantPt * 1.1) ? r.size : Math.min(l.size, B.bantPt || l.size), x = r ? r.x : B.pdf(ka.x0, 0)[0], y = r ? r.y : B.pdf(0, ka.y1)[1];
+    let font = 'tinos', bb = r ? r.b : false, size = 9,   /* 2.7: varsayılan Times New Roman 9 pt (kalınlık ve konum görünen harflerden) */ x = r ? r.x : B.pdf(ka.x0, 0)[0], y = r ? r.y : B.pdf(0, ka.y1)[1];
     if (!ocr) {   /* normal PDF'te yazı tipi adı, punto ve taban çizgisi PDF'in kendisinden (kesin); yalnız ad belirsizse görünen harfler */
       const ilk = havuz.filter(q => { const c = q.x + q.w / 2; return c >= xa - 1 && c <= xb + 1; }).sort((p1, p2) => p1.x - p2.x), fnA = (ilk[0] && ilk[0].fn) || l.fn || '';
       if (AD_BELLI.test(fnA)) { font = Fonts.fromName(fnA); bb = /bold|black|heavy|semibold|demi|,b\b|-b\b/i.test(fnA); }

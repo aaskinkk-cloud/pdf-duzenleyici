@@ -1,5 +1,10 @@
 # PDF Düzenleyici
 
+## PDF Düzenleyici 2.7 (03.12.2026)
+- Tarayıcı çizgisi örtüde yeniden çizilmez, **birebir klonlanır**: örtü dışındaki temiz satırlardan, kenar yumuşamasıyla birlikte (±2 sütun) kopyalanır.
+- Örtü resmi kutuyla birebir hizalı üretilir (yuvarlama kayması giderildi).
+- Taranmış belgede kelime/satır düzenlemede varsayılan yazı **Times New Roman 9 pt**; kalınlık ve konum görünen harflerden alınır.
+
 ## PDF Düzenleyici 2.6 (02.12.2026)
 - Tarayıcının dikey çizgileri örtünün içinde de sürer (önceden örtüde kesiliyor, düzenleme belli oluyordu): çizgi, örtünün 6 katı yükseklikteki şeritten tanınır, doldurmadan sonra kendi rengiyle geri konur. 2.4'teki "soluk çizgiyi sil" davranışı kaldırıldı.
 
