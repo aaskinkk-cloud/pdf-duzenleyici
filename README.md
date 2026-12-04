@@ -1,5 +1,9 @@
 # PDF Düzenleyici
 
+## PDF Düzenleyici 3.2 (04.12.2026)
+- **"Kilitli" kelimeler:** tarayıcının OCR katmanının kapsamadığı yerlere tıklamak hiçbir şey yapmıyordu (Scan10004'te satır başına 12-18 nokta). Taranmış sayfada kutusuz yere tıklanınca satır ve kelime tıklanan noktadan bulunur; OCR metni yoksa kutu boş açılır, yazı elle girilir.
+- Satırlar yoğunluk vadisinden ayrılır: satır arasında soluk çizgi/kir olsa da iki satır birleşmez; ş, ç, ğ, İ izleri örtüye dahil kalır.
+
 ## PDF Düzenleyici 3.1 (04.12.2026)
 - **Kelime seçimi kök neden:** tıklanan yerden geçen tarayıcı dikey çizgisi satır arası boşluğu kapatıyor, iki satır tek satır sanılıyor ve tüm satır tek kelime seçiliyordu. Satır ve kelime ayırmada dar, boylu boyunca çizgi sütunları yok sayılır; neredeyse boş sıralar boş kabul edilir. (Scan10004'te: 1 yerine 23 kelime; rakam tek seçiliyor.)
 - Taranmış belgede varsayılan yazı Times New Roman 9 pt.
