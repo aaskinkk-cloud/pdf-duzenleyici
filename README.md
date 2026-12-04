@@ -1,5 +1,8 @@
 # PDF Düzenleyici
 
+## PDF Düzenleyici 3.0 (04.12.2026)
+- 2.6 kodu birebir geri kondu (yalnız sürüm numarası değişti); 2.7-2.9 değişiklikleri geri alındı.
+
 ## PDF Düzenleyici 2.9 (04.12.2026)
 - Kelime ayırmada satırı boydan boya kesen ince dikey çizgiler (tarayıcı çizgisi) yok sayılır.
 - Çizgi silme ve satır yüksekliği eşiklerine alt sınır: OCR'ın yanlış (küçük) bildirdiği punto harf gövdelerini silemez.
