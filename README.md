@@ -1,5 +1,8 @@
 # PDF Düzenleyici
 
+## PDF Düzenleyici 2.8 (04.12.2026)
+- Kullanıcı isteğiyle 2.6 davranışına dönüldü (2.7'deki çizgi klonu ve örtü hizalama kaldırıldı); yalnız varsayılan Times New Roman 9 pt korundu.
+
 ## PDF Düzenleyici 2.7 (03.12.2026)
 - Tarayıcı çizgisi örtüde yeniden çizilmez, **birebir klonlanır**: örtü dışındaki temiz satırlardan, kenar yumuşamasıyla birlikte (±2 sütun) kopyalanır.
 - Örtü resmi kutuyla birebir hizalı üretilir (yuvarlama kayması giderildi).
