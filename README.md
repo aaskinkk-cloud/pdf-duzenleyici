@@ -1,5 +1,9 @@
 # PDF Düzenleyici
 
+## PDF Düzenleyici 3.1 (04.12.2026)
+- **Kelime seçimi kök neden:** tıklanan yerden geçen tarayıcı dikey çizgisi satır arası boşluğu kapatıyor, iki satır tek satır sanılıyor ve tüm satır tek kelime seçiliyordu. Satır ve kelime ayırmada dar, boylu boyunca çizgi sütunları yok sayılır; neredeyse boş sıralar boş kabul edilir. (Scan10004'te: 1 yerine 23 kelime; rakam tek seçiliyor.)
+- Taranmış belgede varsayılan yazı Times New Roman 9 pt.
+
 ## PDF Düzenleyici 3.0 (04.12.2026)
 - 2.6 kodu birebir geri kondu (yalnız sürüm numarası değişti); 2.7-2.9 değişiklikleri geri alındı.
 
