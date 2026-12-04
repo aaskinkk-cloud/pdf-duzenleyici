@@ -1,5 +1,10 @@
 # PDF Düzenleyici
 
+## PDF Düzenleyici 2.9 (04.12.2026)
+- Kelime ayırmada satırı boydan boya kesen ince dikey çizgiler (tarayıcı çizgisi) yok sayılır.
+- Çizgi silme ve satır yüksekliği eşiklerine alt sınır: OCR'ın yanlış (küçük) bildirdiği punto harf gövdelerini silemez.
+- Kelime modunda kelime bulunamazsa artık sessizce OCR satırının tamamı açılmaz; nedeni ekranda yazılır.
+
 ## PDF Düzenleyici 2.8 (04.12.2026)
 - Kullanıcı isteğiyle 2.6 davranışına dönüldü (2.7'deki çizgi klonu ve örtü hizalama kaldırıldı); yalnız varsayılan Times New Roman 9 pt korundu.
 
